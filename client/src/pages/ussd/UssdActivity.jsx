@@ -133,7 +133,9 @@ function AskExpertQuestions() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                   <span className="flex items-center gap-2">
                     <span className="font-mono">{question.phone}</span>
-                    <Badge tone="gray">{languageName(question.language)}</Badge>
+                                        <Badge tone="gray">{languageName(question.language)}</Badge>
+                                        {question.kind === "follow_up" && <Badge tone="green">Follow-up</Badge>}
+                                        {question.kind === "retry" && <Badge tone="amber">Answer again</Badge>}
                   </span>
                   <span>{formatDateTime(question.created_at)}</span>
                 </div>

@@ -48,10 +48,10 @@ export default function Broadcasts() {
   const broadcasts = data?.items || [];
 
   const formik = useFormik({
-    initialValues: { message: "", audience: "all", crop: "" },
+    initialValues: { message: "", audience: "all", crop: "", translate: true },
     validationSchema: schema,
     // Submitting only opens the confirm dialog; the SMS is sent from confirmSend().
-    // FIX: this handler is not async, so Formik left isSubmitting stuck on true. That kept the
+    // This handler is not async, so Formik would leave isSubmitting stuck on true. That kept the
     // dialog's "Send now" button disabled with a spinner, so the broadcast could never be sent.
     onSubmit: (values, helpers) => {
       helpers.setSubmitting(false);
@@ -66,6 +66,7 @@ export default function Broadcasts() {
       const result = await sendBroadcast({
         message: pending.message.trim(),
         targetCrop: pending.audience === "crop" ? pending.crop.trim() : null,
+        translate: pending.translate,
       });
       const sent = result.sms?.sent ?? result.recipient_count;
       const failed = result.sms?.failed ?? 0;
@@ -75,7 +76,14 @@ export default function Broadcasts() {
       } else if (failed > 0) {
         toast.success(`Sent to ${sent} farmers. ${failed} could not be reached.`);
       } else {
-        toast.success(`Sent to ${sent} ${sent === 1 ? "farmer" : "farmers"}.`);
+        const groups = Object.entries(result.sms?.languages || {});
+        const languages = groups.filter(([code]) => code !== "en").length;
+        const untranslated = groups.filter(([code, group]) => code !== "en" && pending.translate && !group.translated).length;
+        let text = `Sent to ${sent} ${sent === 1 ? "farmer" : "farmers"}`;
+        if (languages > 0 && pending.translate) text += ` in ${groups.length} ${groups.length === 1 ? "language" : "languages"}`;
+        text += ".";
+        if (untranslated > 0) text += " Some farmers got the English message because translation was not available.";
+        toast.success(text);
       }
 
       formik.resetForm();
@@ -107,7 +115,7 @@ export default function Broadcasts() {
     {
       key: "target_crop",
       header: "Audience",
-      // FIX: the API sends null for "all farmers", so the badge used to be empty
+      // the API sends null for "all farmers", so show that in words
       render: (row) => (
         <Badge tone={row.target_crop ? "green" : "gray"}>{row.target_crop || "All farmers"}</Badge>
       ),
@@ -171,6 +179,23 @@ export default function Broadcasts() {
             )}
           </div>
 
+          <label className="flex items-start gap-3 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              name="translate"
+              checked={formik.values.translate}
+              onChange={formik.handleChange}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-green-700 focus:ring-green-600"
+            />
+            <span>
+              <span className="font-medium text-slate-900">Send in each farmer's language</span>
+              <span className="block text-xs text-slate-500">
+                Farmers who chose Kalenjin, Kikuyu, Kiswahili and so on on USSD get the message translated by AI.
+                Keep it short and simple. Untick to send exactly what you wrote to everyone.
+              </span>
+            </span>
+          </label>
+
           <ErrorAlert message={formik.status} />
 
           <div className="flex justify-end">
@@ -218,7 +243,11 @@ export default function Broadcasts() {
         title="Send this SMS?"
         message={
           pending
-            ? `"${pending.message.trim()}" will be sent to ${audienceText(pending)}. This cannot be undone.`
+            ? `"${pending.message.trim()}" will be sent to ${audienceText(pending)}. ${
+                pending.translate
+                  ? "Each farmer gets it in the language they chose, translated by AI."
+                  : "Everyone gets exactly what you wrote."
+              } This cannot be undone.`
             : ""
         }
         confirmLabel="Send now"

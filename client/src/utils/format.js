@@ -46,6 +46,19 @@ export function capitalize(text = "") {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 }
 
+const LANGUAGE_NAMES = {
+  en: "English",
+  sw: "Kiswahili",
+  kln: "Kalenjin",
+  ki: "Kikuyu",
+  guz: "Kisii",
+  mas: "Maasai",
+  luy: "Luhya",
+  luo: "Luo",
+  mer: "Meru",
+  kam: "Kamba",
+};
+
 export function languageName(code) {
-  return code === "sw" ? "Kiswahili" : "English";
+  return LANGUAGE_NAMES[code] || "English";
 }

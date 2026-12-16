@@ -19,9 +19,11 @@ export function updateReport(id, data) {
   return api.patch(`/reports/${id}`, data);
 }
 
-// Saves the reply
-export function replyToReport(id, message) {
-  return api.post(`/reports/${id}/reply`, { message });   // FIX: was `/reports/${id}`/reply
+// Saves the reply and SMSes it to the farmer.
+// translate: true = the farmer gets it in the language they chose on USSD (machine translated),
+//            false = exactly what you wrote.
+export function replyToReport(id, message, translate = true) {
+  return api.post(`/reports/${id}/reply`, { message, translate });
 }
 
 // Admin only.

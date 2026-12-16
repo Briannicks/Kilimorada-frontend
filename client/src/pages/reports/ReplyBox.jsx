@@ -25,12 +25,12 @@ export default function ReplyBox({ report, onReplied }) {
   const hasReply = Boolean(report.reply);
 
   const formik = useFormik({
-    initialValues: { message: "" },
+    initialValues: { message: "", translate: true },
     validationSchema: schema,
     onSubmit: async (values, helpers) => {
       helpers.setStatus(null);
       try {
-        const updated = await replyToReport(report.id, values.message.trim());
+        const updated = await replyToReport(report.id, values.message.trim(), values.translate);
         const sent = updated.sms?.sent ?? 0;
         if (sent > 0) {
           toast.success(`Reply sent by SMS to ${report.farmer?.name || "the farmer"}`);
@@ -75,6 +75,22 @@ export default function ReplyBox({ report, onReplied }) {
           onBlur={formik.handleBlur}
           error={(formik.touched.message && formik.errors.message) || undefined}
         />
+        <label className="flex items-start gap-3 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="translate"
+            checked={formik.values.translate}
+            onChange={formik.handleChange}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-green-700 focus:ring-green-600"
+          />
+          <span>
+            <span className="font-medium text-slate-900">Send in the farmer's language</span>
+            <span className="block text-xs text-slate-500">
+              If the farmer chose Kalenjin, Kikuyu, Kiswahili and so on on USSD, the reply is translated by AI.
+              Keep it short and simple. Untick to send exactly what you wrote.
+            </span>
+          </span>
+        </label>
         <ErrorAlert message={formik.status} />
         <div className="flex flex-col-reverse items-start justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-500">
